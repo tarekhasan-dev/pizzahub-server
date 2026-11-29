@@ -1,42 +1,54 @@
-
+import "dotenv/config";
 import dns from "node:dns";
 import { MongoClient } from "mongodb";
 
-// ISP DNS সমস্যা এড়ানোর জন্য
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+if (process.env.NODE_ENV !== "production") {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
 
-let client;
-let db;
+if (!process.env.MONGODB_URI) {
+  throw new Error("MONGODB_URI is missing in .env");
+}
+
+const client = new MongoClient(process.env.MONGODB_URI, {
+  serverSelectionTimeoutMS: 10000,
+});
+
+const db = client.db("pizzahub");
+
+let connectPromise = null;
+
+export function getMongoClient() {
+  return client;
+}
+
+export function getDB() {
+  return db;
+}
 
 export async function connectDB() {
-  if (db) return db;
+  if (!connectPromise) {
+    connectPromise = client
+      .connect()
+      .then(() => db.command({ ping: 1 }))
+      .catch((error) => {
+        connectPromise = null;
+        throw error;
+      });
+  }
 
-  client = new MongoClient(process.env.MONGODB_URI);
-
-  await client.connect();
-
-  db = client.db("pizzahub");
+  await connectPromise;
 
   return db;
 }
 
-// Better Auth-এর জন্য একই MongoDB Client
-export function getMongoClient() {
-  if (!client) {
-    throw new Error("Database is not connected yet");
-  }
-
-  return client;
-}
-
-// Business Collections
 export async function getCollections() {
-  const database = await connectDB();
+  await connectDB();
 
   return {
-    users: database.collection("user"),
-    menuItems: database.collection("menuItems"),
-    orders: database.collection("orders"),
-    transactions: database.collection("transactions"),
+    users: db.collection("user"),
+    menuItems: db.collection("menuItems"),
+    orders: db.collection("orders"),
+    transactions: db.collection("transactions"),
   };
 }
