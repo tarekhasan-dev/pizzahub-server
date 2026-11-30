@@ -78,3 +78,9 @@ export const bulkOrderSchema = Joi.object({
 
   message: Joi.string().trim().max(1000).allow("").default(""),
 });
+
+export const customerCheckoutSchema = bulkOrderSchema.keys({
+  paymentMethod: Joi.string()
+    .valid("stripe", "cod", "bkash", "nagad")
+    .required(),
+});

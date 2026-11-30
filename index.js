@@ -17,6 +17,7 @@ import paymentRoutes from "./src/routes/payment.routes.js";
 import menuRoutes from "./src/routes/menu.routes.js";
 import vendorRoutes from "./src/routes/vendor.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
+import userRoutes from "./src/routes/user.routes.js";
 import orderRoutes from "./src/routes/order.routes.js";
 
 import { getMenuLocations } from "./src/controllers/menu.controller.js";
@@ -43,6 +44,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/menu", menuRoutes);
 app.use("/api/vendor", vendorRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/admin/users", userRoutes);
 app.use("/api/orders", orderRoutes);
 
 app.get("/api/locations", getMenuLocations);

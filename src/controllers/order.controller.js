@@ -212,12 +212,47 @@ export async function createBulkOrder(req, res, next) {
 
 export async function getMyOrders(req, res, next) {
   try {
-    const { orders } = await getCollections();
+    const { orders, menuItems } = await getCollections();
 
-    const items = await orders
+    const customerOrders = await orders
       .find({ customerId: getUserId(req) })
       .sort({ createdAt: -1 })
       .toArray();
+
+    const itemIds = [
+      ...new Set(
+        customerOrders
+          .map((order) => order.itemId)
+          .filter((id) => ObjectId.isValid(id))
+      ),
+    ].map((id) => new ObjectId(id));
+
+    const menuItemList = itemIds.length
+      ? await menuItems
+          .find(
+            { _id: { $in: itemIds } },
+            {
+              projection: {
+                itemName: 1,
+                category: 1,
+                description: 1,
+                price: 1,
+                location: 1,
+                images: 1,
+              },
+            }
+          )
+          .toArray()
+      : [];
+
+    const menuItemMap = new Map(
+      menuItemList.map((item) => [String(item._id), item])
+    );
+
+    const items = customerOrders.map((order) => ({
+      ...order,
+      item: menuItemMap.get(String(order.itemId)) || null,
+    }));
 
     res.status(200).json({
       success: true,
